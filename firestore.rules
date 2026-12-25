@@ -1,0 +1,38 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+    function me(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // Public catalog. Only Cloud Functions write listings (prices can't be edited from a browser).
+    match /listings/{id} { allow read: if true; allow write: if false; }
+    // Public seller profile (handle, city, rating). Private contact data lives in /users.
+    match /profiles/{uid} { allow read: if true; allow write: if false; }
+    match /usernames/{handle} { allow read: if true; allow write: if false; }
+    match /users/{uid} { allow read: if me(uid) || isAdmin(); allow write: if false; }
+    // Invite codes: you can see the ones you own; checking/redeeming goes through functions.
+    match /invites/{code} { allow read: if isAdmin() || (signedIn() && resource.data.byUid == request.auth.uid); allow write: if false; }
+    // Orders: buyer, seller and admins can read. Status changes only through functions.
+    match /orders/{id} {
+      allow read: if isAdmin() || (signedIn() && (resource.data.buyerId == request.auth.uid || resource.data.sellerId == request.auth.uid));
+      allow write: if false;
+    }
+    // Wishlist, saved searches: private to the user.
+    match /userdata/{uid}/{coll}/{doc} { allow read, write: if me(uid); }
+
+    // Analytics events. Anyone with a session (anonymous visitors included) may APPEND their own
+    // events; nobody but admins can read; nothing can be edited or deleted.
+    match /events/{id} {
+      allow read: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.type is string && request.resource.data.type.size() <= 40
+        && !(request.resource.data.type in ['purchase','registered','checkout_started','checkout_failed','delivered','listing_created','shipment_booked'])
+        && request.resource.data.ts == request.time
+        && request.resource.data.keys().hasOnly(['uid','anon','sid','type','lid','path','props','device','src','utm','ref','ts'])
+        && (!('props' in request.resource.data) || request.resource.data.props.size() <= 20);
+      allow update, delete: if false;
+    }
+  }
+}

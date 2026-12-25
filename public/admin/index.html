@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>TROVE · Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#0b0b0b;--mute:#76746f;--line:#e7e6e2;--soft:#f5f4f1;--red:#c8382c;--green:#2f6b3a;--e:cubic-bezier(.22,1,.36,1);--c1:#0b0b0b;--c2:#a9a6a0;--c3:#c8382c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:13px/1.5 Inter,system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+.mono{font-family:'JetBrains Mono',monospace}.serif{font-family:'Instrument Serif',serif;font-weight:400}
+.note{color:var(--mute);font-size:12px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:4px;padding:7px 12px;cursor:pointer;transition:all .25s var(--e);white-space:nowrap}
+.btn:hover{border-color:var(--ink)}.btn.pri{background:var(--ink);color:#fff;border-color:var(--ink)}.btn.sm{padding:3px 8px;font-size:12px}
+.btn[disabled]{opacity:.4;pointer-events:none}
+input,select{border:1px solid var(--line);border-radius:4px;padding:7px 10px;background:#fff;outline:none}
+input:focus,select:focus{border-color:var(--ink)}
+/* login */
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login form{width:min(360px,100%);display:flex;flex-direction:column;gap:10px}
+.login h1{font:400 44px/1 'Instrument Serif';margin-bottom:6px}
+.emsg{color:var(--red);font-size:12px;min-height:16px}
+/* shell */
+.shell{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
+aside{border-right:1px solid var(--line);padding:18px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px}
+aside .logo{font:400 28px/1 'Instrument Serif';padding:0 8px 16px}
+aside a{padding:8px 10px;border-radius:4px;cursor:pointer;display:flex;justify-content:space-between;transition:background .2s}
+aside a:hover{background:var(--soft)}aside a.on{background:var(--ink);color:#fff}
+aside .foot{margin-top:auto;padding:8px;font-size:11px;color:var(--mute)}
+main{padding:22px 28px 60px;min-width:0}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.top h1{font:400 38px/1 'Instrument Serif';margin-right:auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg span{padding:6px 11px;cursor:pointer;border-right:1px solid var(--line)}.seg span:last-child{border-right:0}
+.seg span.on{background:var(--ink);color:#fff}
+.banner{background:var(--soft);border-left:3px solid var(--ink);padding:10px 12px;margin-bottom:16px;font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.kpi{border:1px solid var(--line);border-radius:6px;padding:12px 14px;position:relative}
+.kpi .l{font:500 10px 'JetBrains Mono';text-transform:uppercase;letter-spacing:.06em;color:var(--mute);display:flex;gap:6px;align-items:center}
+.kpi .v{font:400 30px/1.15 'Instrument Serif';margin-top:2px}
+.kpi .s{font-size:11px;color:var(--mute)}
+.kpi.hl{border-color:var(--ink)}
+.i{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;border:1px solid #c9c7c1;font-size:9px;cursor:help;color:var(--mute);text-transform:none}
+.grid2{display:grid;grid-template-columns:1.5fr 1fr;gap:12px;align-items:start}.grid2e,.grid3{align-items:start}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.grid2e{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.panel{border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:12px;min-width:0}
+.panel h3{font-size:13px;font-weight:600;margin-bottom:2px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.panel .sub{font-size:11px;color:var(--mute);margin-bottom:10px}
+.ins{list-style:none;display:flex;flex-direction:column;gap:8px}
+.ins li{padding:9px 11px;background:var(--soft);border-radius:4px;border-left:3px solid var(--ink)}
+.ins li.warn{border-left-color:var(--red)}.ins li.good{border-left-color:var(--green)}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th{text-align:left;font:500 10px 'JetBrains Mono';text-transform:uppercase;letter-spacing:.05em;color:var(--mute);padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+th.num,td.num{text-align:right}
+td{padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+tr:hover td{background:var(--soft)}
+.tw{overflow:auto;max-height:520px}
+.bar{height:8px;background:var(--ink);border-radius:2px}
+.fun{display:grid;grid-template-columns:150px 1fr 90px 70px;gap:8px;align-items:center;padding:5px 0;font-size:12px}
+.fun .track{background:var(--soft);border-radius:2px;height:22px;position:relative;overflow:hidden}
+.fun .fill{position:absolute;inset:0 auto 0 0;background:var(--ink);transform-origin:left;animation:grow .9s var(--e) both}
+.fun .fill.b{background:#bdbab3}
+@keyframes grow{from{transform:scaleX(0)}}
+.drop{color:var(--red);font-size:11px}
+.legend{display:flex;gap:12px;font-size:11px;color:var(--mute);margin-bottom:6px}.legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px;border-radius:2px}
+svg text{font:10px Inter;fill:#76746f}
+.heat td{padding:0;border:1px solid #fff;width:28px;height:18px}
+.tag{font:500 10px 'JetBrains Mono';border:1px solid var(--line);border-radius:3px;padding:1px 6px;text-transform:uppercase}
+.tag.paid,.tag.released,.tag.shipped,.tag.delivered{background:var(--ink);color:#fff;border-color:var(--ink)}.tag.cancelled,.tag.refunded,.tag.disputed{color:var(--red);border-color:var(--red)}
+.load{position:fixed;inset:0;background:rgba(255,255,255,.85);display:grid;place-items:center;z-index:50;font-size:13px}
+.spin{width:22px;height:22px;border:2px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:sp .8s linear infinite;margin:0 auto 10px}@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:4px;z-index:60}
+dl{display:grid;grid-template-columns:200px 1fr;gap:6px 14px;font-size:12px}dt{font-weight:600}dd{color:#3d3c39}
+code{font:11px 'JetBrains Mono';background:var(--soft);padding:1px 4px;border-radius:3px}
+@media(max-width:900px){.shell{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line)}aside .logo,aside .foot{display:none}main{padding:16px}.grid2,.grid3,.grid2e{grid-template-columns:1fr}.fun{grid-template-columns:110px 1fr 70px 50px}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="toast"></div>
+<script type="module">
+import { firebaseConfig, REGION } from "/js/firebase-config.js";
+const G = "https://www.gstatic.com/firebasejs/10.14.1";
+const $ = (s) => document.querySelector(s), root = $("#root");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const idr = (n) => "Rp " + Math.round(n || 0).toLocaleString("id-ID");
+const idrS = (n) => n >= 1e9 ? "Rp " + (n / 1e9).toLocaleString("id-ID", { maximumFractionDigits: 2 }) + " M" : n >= 1e6 ? "Rp " + (n / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " jt" : idr(n);
+const pct = (a, b, d = 1) => (b ? (100 * a / b).toFixed(d) + "%" : "–");
+const num = (n) => (n || 0).toLocaleString("id-ID");
+const DAY = 864e5;
+const toast = (t) => { $("#toast").innerHTML = `<div class="toast">${esc(t)}</div>`; clearTimeout(toast.t); toast.t = setTimeout(() => ($("#toast").innerHTML = ""), 3000); };
+const info = (t) => `<span class="i" title="${esc(t)}">i</span>`;
+
+let fb = null, DATA = null, M = null, TAB = "overview", RANGE = 30, SORT = {};
+const PREVIEW = !firebaseConfig.apiKey;
+
+// ================= AUTH =================
+async function start() {
+  if (PREVIEW) return loginView(true);
+  const [{ initializeApp }, A, F, Fn] = await Promise.all([import(`${G}/firebase-app.js`), import(`${G}/firebase-auth.js`), import(`${G}/firebase-firestore.js`), import(`${G}/firebase-functions.js`)]);
+  const app = initializeApp(firebaseConfig, "admin");
+  fb = { A, F, Fn, auth: A.getAuth(app), db: F.getFirestore(app), fns: Fn.getFunctions(app, REGION || "asia-southeast2") };
+  fb.call = (n, d) => Fn.httpsCallable(fb.fns, n)(d).then((r) => r.data);
+  A.onAuthStateChanged(fb.auth, async (u) => {
+    if (!u || u.isAnonymous) return loginView();
+    const t = await u.getIdTokenResult(true);
+    if (!t.claims.admin) { await A.signOut(fb.auth); return loginView(false, "This account isn't an admin. Run scripts/set-admin.js for it first."); }
+    load();
+  });
+}
+function loginView(preview, err = "") {
+  root.innerHTML = `<div class="login"><form id="lf"><h1>TROVE<span style="color:var(--mute)">.</span> admin</h1>
+  ${preview ? `<p class="banner">Firebase isn't configured yet, so this shows <b>sample data</b> to preview the dashboard. Fill in <code>public/js/firebase-config.js</code> to use real data.</p><button class="btn pri" type="button" id="pv">Open sample dashboard</button>` :
+  `<input id="em" type="email" placeholder="Admin email" autocomplete="username" required><input id="pw" type="password" placeholder="Password" autocomplete="current-password" required><button class="btn pri">Sign in</button><div class="emsg">${esc(err)}</div>`}</form></div>`;
+  if (preview) $("#pv").onclick = () => load();
+  else $("#lf").onsubmit = async (e) => { e.preventDefault(); try { await fb.A.signInWithEmailAndPassword(fb.auth, $("#em").value, $("#pw").value); } catch (x) { $(".emsg").textContent = "Wrong email or password."; } };
+}
+
+// ================= DATA =================
+async function load() {
+  root.innerHTML = `<div class="load"><div><div class="spin"></div><span id="lp">Loading data…</span></div></div>`;
+  const to = Date.now(), from = to - RANGE * DAY;
+  DATA = PREVIEW ? sample(from, to) : await fetchAll(from, to);
+  DATA.from = from; DATA.to = to;
+  M = compute(DATA);
+  shell();
+}
+async function fetchAll(from, to) {
+  const { F, db } = fb, T = F.Timestamp;
+  const ev = []; let last = null;
+  while (ev.length < 250000) {
+    const q = F.query(F.collection(db, "events"), F.where("ts", ">=", T.fromMillis(from)), F.where("ts", "<", T.fromMillis(to)), F.orderBy("ts"), ...(last ? [F.startAfter(last)] : []), F.limit(5000));
+    const s = await F.getDocs(q); if (s.empty) break;
+    s.docs.forEach((d) => { const x = d.data(); ev.push({ ...x, t: x.ts?.toMillis?.() || 0 }); });
+    last = s.docs[s.docs.length - 1]; const lp = $("#lp"); if (lp) lp.textContent = `Loading events… ${num(ev.length)}`;
+    if (s.size < 5000) break;
+  }
+  const all = async (c) => (await F.getDocs(F.collection(db, c))).docs.map((d) => ({ _id: d.id, ...d.data() }));
+  const [users, listings, invites] = await Promise.all([all("users"), all("listings"), all("invites")]);
+  const orders = (await F.getDocs(F.query(F.collection(db, "orders"), F.where("createdAt", ">=", T.fromMillis(from - 30 * DAY))))).docs.map((d) => ({ _id: d.id, ...d.data() }));
+  const ms = (v) => v?.toMillis?.() ?? (typeof v === "number" ? v : 0);
+  users.forEach((u) => (u.created = ms(u.createdAt))); listings.forEach((l) => (l.created = ms(l.createdAt)));
+  invites.forEach((i) => { i.created = ms(i.createdAt); i.expires = ms(i.expiresAt); });
+  orders.forEach((o) => { o.created = ms(o.createdAt); o.st = Object.fromEntries(Object.entries(o.statusAt || {}).map(([k, v]) => [k, ms(v)])); });
+  return { events: ev, users: users.filter((u) => !u.demo), allUsers: users, listings, invites, orders };
+}
+
+// ================= METRICS =================
+const PAIDLIKE = ["paid", "shipped", "delivered", "released", "return_requested", "return_shipped", "disputed"];
+function compute(D) {
+  const web = D.events.filter((e) => e.src !== "server"), srv = D.events.filter((e) => e.src === "server");
+  const members = new Map(D.users.map((u) => [u._id, u]));
+  const byUid = new Map();
+  const U = (uid) => { if (!byUid.has(uid)) byUid.set(uid, { uid, first: Infinity, last: 0, ev: {}, lids: { view: new Set(), cart: new Set() }, sessions: new Set(), src: null, device: null, anonFirst: null }); return byUid.get(uid); };
+  for (const e of web) {
+    if (!e.uid) continue; const u = U(e.uid);
+    if (e.t < u.first) { u.first = e.t; u.src = srcOf(e); u.device = e.device; u.anonFirst = !!e.anon; }
+    u.last = Math.max(u.last, e.t); u.ev[e.type] = (u.ev[e.type] || 0) + 1; if (e.sid) u.sessions.add(e.sid);
+    if (e.type === "listing_view" && e.lid) u.lids.view.add(e.lid); if (e.type === "add_to_bag" && e.lid) u.lids.cart.add(e.lid);
+  }
+  for (const e of srv) { if (!e.uid) continue; const u = U(e.uid); u.ev[e.type] = (u.ev[e.type] || 0) + 1; if (u.first === Infinity) u.first = e.t; u.last = Math.max(u.last, e.t); }
+  const visitors = [...byUid.values()].filter((u) => u.first !== Infinity && Object.keys(u.ev).some((k) => !["purchase", "checkout_started", "checkout_failed", "registered", "delivered", "listing_created", "shipment_booked"].includes(k)));
+  const isM = (u) => members.has(u.uid);
+  const memberV = visitors.filter(isM), anonV = visitors.filter((u) => !isM(u));
+  const has = (u, t) => (u.ev[t] || 0) > 0;
+  const regInRange = D.users.filter((u) => u.created >= D.from && u.created < D.to);
+  const converted = regInRange.filter((m) => byUid.get(m._id)?.anonFirst);
+  const startedAnon = visitors.filter((u) => u.anonFirst);
+  const paidOrders = D.orders.filter((o) => PAIDLIKE.includes(o.status) && o.created >= D.from);
+  const allOrdersRange = D.orders.filter((o) => o.created >= D.from);
+  const buyers = new Map(); paidOrders.forEach((o) => buyers.set(o.buyerId, (buyers.get(o.buyerId) || 0) + 1));
+  const gmv = paidOrders.reduce((s, o) => s + (o.subtotal || 0), 0), fees = paidOrders.reduce((s, o) => s + (o.fee || 0), 0);
+  const realListings = D.listings.filter((l) => !l.demo);
+  const sellers = new Set(realListings.map((l) => l.sellerId));
+  const invUsed = D.invites.filter((i) => (i.usedBy || []).length), invMember = D.invites.filter((i) => !i.admin);
+  const membersInvitedByMembers = D.users.filter((u) => u.invitedBy && members.has(u.invitedBy)).length;
+
+  // funnels
+  const stages = [["Visited", () => true], ["Viewed a listing", (u) => has(u, "listing_view")], ["Added to bag", (u) => has(u, "add_to_bag")], ["Opened checkout", (u) => has(u, "checkout_opened")], ["Started payment", (u) => has(u, "checkout_started")], ["Paid", (u) => has(u, "purchase")]];
+  const funnel = (arr) => stages.map(([n, f]) => [n, arr.filter(f).length]);
+  const regStages = [["Opened join page", "join_start"], ["Entered a valid code", "invite_valid"], ["Submitted account", "join_account_submitted"], ["Registered", "registered"]];
+  const regF = regStages.map(([n, t]) => [n, visitors.filter((u) => has(u, t)).length]);
+  const invalid = {}; web.filter((e) => e.type === "invite_invalid").forEach((e) => (invalid[e.props?.reason || "?"] = (invalid[e.props?.reason || "?"] || 0) + 1));
+
+  // daily
+  const days = Math.ceil((D.to - D.from) / DAY), series = Array.from({ length: days }, (_, i) => ({ d: D.from + i * DAY, anon: new Set(), mem: new Set(), signups: 0, orders: 0, gmv: 0 }));
+  const di = (t) => Math.floor((t - D.from) / DAY);
+  web.forEach((e) => { const s = series[di(e.t)]; if (s && e.uid) (members.has(e.uid) && (members.get(e.uid).created <= e.t + 6e4) ? s.mem : s.anon).add(e.uid); });
+  regInRange.forEach((u) => { const s = series[di(u.created)]; if (s) s.signups++; });
+  paidOrders.forEach((o) => { const s = series[di(o.st?.paid || o.created)]; if (s) { s.orders++; s.gmv += o.subtotal || 0; } });
+
+  // sessions
+  const sess = new Map(); web.forEach((e) => { if (!e.sid) return; const s = sess.get(e.sid) || { n: 0, pages: 0, a: Infinity, b: 0, uid: e.uid, src: srcOf(e), device: e.device }; s.n++; if (["page_view", "listing_view"].includes(e.type)) s.pages++; s.a = Math.min(s.a, e.t); s.b = Math.max(s.b, e.t); sess.set(e.sid, s); });
+  const S = [...sess.values()], bounce = S.filter((s) => s.pages <= 1).length, avgDur = S.length ? S.reduce((a, s) => a + (s.b - s.a), 0) / S.length : 0;
+  const heat = Array.from({ length: 7 }, () => Array(24).fill(0)); S.forEach((s) => { const d = new Date(s.a); heat[(d.getDay() + 6) % 7][d.getHours()]++; });
+
+  // listings
+  const LS = new Map(D.listings.map((l) => [l._id, { l, imp: 0, views: 0, viewers: new Set(), wish: 0, cart: 0, carters: new Set(), buy: 0, gmv: 0, tile: 0 }]));
+  const LG = (id) => LS.get(id);
+  web.forEach((e) => {
+    if (e.type === "impressions") (e.props?.lids || []).forEach((id) => LG(id) && LG(id).imp++);
+    const x = e.lid && LG(e.lid); if (!x) return;
+    if (e.type === "listing_view") { x.views++; x.viewers.add(e.uid); } if (e.type === "wishlist_add") x.wish++;
+    if (e.type === "add_to_bag") { x.cart++; x.carters.add(e.uid); } if (e.type === "hottest_click" || e.type === "rail_click") x.tile++;
+  });
+  paidOrders.forEach((o) => (o.items || []).forEach((it) => { const x = LG(it.id); if (x) { x.buy++; x.gmv += it.price || 0; } }));
+  const lrows = [...LS.values()].filter((x) => x.imp || x.views || x.cart || x.buy);
+  const brands = {}; lrows.forEach((x) => { const b = brands[x.l.brand] ||= { brand: x.l.brand, views: 0, cart: 0, buy: 0, gmv: 0, listings: 0 }; b.views += x.views; b.cart += x.cart; b.buy += x.buy; b.gmv += x.gmv; b.listings++; });
+
+  // abandonment
+  const buyerSet = new Set(buyers.keys());
+  const viewedNoBuy = visitors.filter((u) => has(u, "listing_view") && !buyerSet.has(u.uid));
+  const cartNoBuy = visitors.filter((u) => has(u, "add_to_bag") && !buyerSet.has(u.uid));
+  const payNoBuy = visitors.filter((u) => has(u, "checkout_started") && !buyerSet.has(u.uid));
+  const wallHit = anonV.filter((u) => has(u, "add_to_bag") || has(u, "checkout_opened") || has(u, "wishlist_add"));
+  const cartValue = (u) => [...u.lids.cart].reduce((s, id) => s + (LG(id)?.l.price || 0), 0);
+  const remarket = cartNoBuy.filter(isM).map((u) => ({ uid: u.uid, handle: members.get(u.uid).handle, last: u.last, items: [...u.lids.cart].map((id) => LG(id)?.l.title).filter(Boolean), value: cartValue(u), views: u.ev.listing_view || 0 })).sort((a, b) => b.value - a.value);
+  const failReasons = {}; srv.filter((e) => e.type === "checkout_failed").forEach((e) => (failReasons[e.props?.reason || "?"] = (failReasons[e.props?.reason || "?"] || 0) + 1));
+
+  // acquisition
+  const acq = {}; visitors.forEach((u) => { const k = u.src || "direct"; const a = acq[k] ||= { src: k, v: 0, m: 0, signups: 0, buyers: 0, gmv: 0 }; a.v++; if (isM(u)) a.m++; if (has(u, "registered")) a.signups++; if (buyerSet.has(u.uid)) a.buyers++; });
+  paidOrders.forEach((o) => { const u = byUid.get(o.buyerId); const a = acq[u?.src || "direct"]; if (a) a.gmv += o.subtotal || 0; });
+  const dev = {}; visitors.forEach((u) => { const k = u.device || "?"; const a = dev[k] ||= { k, v: 0, buyers: 0, m: 0 }; a.v++; if (isM(u)) a.m++; if (buyerSet.has(u.uid)) a.buyers++; });
+
+  // search + curation
+  const searches = {}; web.filter((e) => e.type === "search").forEach((e) => { const q = (e.props?.q || "").trim(); if (!q) return; const s = searches[q] ||= { q, n: 0, zero: 0, res: 0 }; s.n++; s.res += e.props?.results || 0; if (!e.props?.results) s.zero++; });
+  const clicks = { hottest: web.filter((e) => e.type === "hottest_click").length, rails: web.filter((e) => e.type === "rail_click").length, grid: web.filter((e) => e.type === "grid_click").length };
+
+  // cohorts (weekly, by member signup)
+  const wk = (t) => Math.floor((t - D.from) / (7 * DAY));
+  const coh = {}; D.users.forEach((u) => { if (u.created < D.from) return; const c = wk(u.created); (coh[c] ||= { c, size: 0, act: Array(9).fill(0) }).size++; const b = byUid.get(u._id); if (!b) return; const weeks = new Set(web.filter((e) => e.uid === u._id).map((e) => wk(e.t) - c)); weeks.forEach((w) => w >= 0 && w < 9 && coh[c].act[w]++); });
+
+  // orders
+  const st = {}; allOrdersRange.forEach((o) => (st[o.status] = (st[o.status] || 0) + 1));
+  const payType = {}; paidOrders.forEach((o) => { const k = o.payment?.type || "?"; payType[k] = (payType[k] || 0) + 1; });
+  const courier = {}; paidOrders.forEach((o) => { const k = o.courier?.company || "?"; courier[k] = (courier[k] || 0) + 1; });
+  const hrs = (a, b) => { const v = paidOrders.map((o) => o.st?.[b] && o.st?.[a] ? (o.st[b] - o.st[a]) / 36e5 : null).filter((x) => x != null && x >= 0); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
+
+  return {
+    visitors, memberV, anonV, regInRange, converted, startedAnon, paidOrders, allOrdersRange, buyers, gmv, fees, realListings, sellers, invUsed, invMember, membersInvitedByMembers,
+    funnelAll: funnel(visitors), funnelAnon: funnel(anonV), funnelMem: funnel(memberV), regF, invalid, series, S, bounce, avgDur, heat, lrows, brands: Object.values(brands),
+    viewedNoBuy, cartNoBuy, payNoBuy, wallHit, remarket, failReasons, acq: Object.values(acq), dev: Object.values(dev), searches: Object.values(searches), clicks,
+    coh: Object.values(coh).sort((a, b) => a.c - b.c), st, payType, courier, tShip: hrs("paid", "shipped"), tDeliver: hrs("shipped", "delivered"), byUid, members,
+    repeat: [...buyers.values()].filter((n) => n >= 2).length,
+  };
+}
+function srcOf(e) { return e.utm?.source ? `utm:${e.utm.source}` : e.ref ? e.ref.replace(/^www\./, "").replace(/^(l\.|lm\.|m\.)/, "") : "direct"; }
+
+// ================= INSIGHTS =================
+function insights() {
+  const m = M, out = [];
+  const V = m.visitors.length, f = m.funnelAll;
+  const regPen = m.memberV.length / (V || 1);
+  if (V) out.push([`<b>${pct(m.memberV.length, V)}</b> of visitors in this period are members; ${num(m.anonV.length)} browsed anonymously.`, regPen < .2 ? "warn" : ""]);
+  const worst = f.slice(1).map(([n, v], i) => [n, v, f[i][1]]).filter(([, , p]) => p > 0).sort((a, b) => a[1] / a[2] - b[1] / b[2])[0];
+  if (worst) out.push([`Biggest drop-off: <b>${worst[0].toLowerCase()}</b> — only ${pct(worst[1], worst[2])} of the previous step make it.`, "warn"]);
+  if (m.wallHit.length) out.push([`<b>${num(m.wallHit.length)}</b> anonymous visitors tried to save, bag or buy and hit the sign-in wall. Invite-only means they need a code — a waitlist follow-up could recover them.`, "warn"]);
+  if (m.remarket.length) out.push([`<b>${m.remarket.length}</b> members have items in their bag worth <b>${idrS(m.remarket.reduce((s, r) => s + r.value, 0))}</b> without buying. See <i>Didn't buy</i> for the list.`, ""]);
+  const z = m.searches.filter((s) => s.zero).sort((a, b) => b.zero - a.zero).slice(0, 3);
+  if (z.length) out.push([`Searches with no results: ${z.map((s) => `<code>${esc(s.q)}</code>`).join(", ")} — demand you can't serve yet.`, ""]);
+  const topSrc = [...m.acq].filter((a) => a.v >= 5).sort((a, b) => b.buyers / b.v - a.buyers / a.v)[0];
+  if (topSrc) out.push([`Best converting source: <b>${esc(topSrc.src)}</b> (${pct(topSrc.buyers, topSrc.v)} of its visitors bought).`, "good"]);
+  const hot = m.clicks.hottest + m.clicks.rails, all = hot + m.clicks.grid;
+  if (all) out.push([`${pct(hot, all)} of product clicks come from the curated Hottest strip and themed rows.`, ""]);
+  if (m.invMember.length) out.push([`Invite codes: ${pct(m.invUsed.length, m.invMember.length + 0)} redeemed. Each member has brought in ${(m.membersInvitedByMembers / (m.members.size || 1)).toFixed(2)} new members on average (k-factor).`, ""]);
+  return out;
+}
+
+// ================= CHARTS =================
+function stacked(series, keys, colors, h = 170, fmt = num) {
+  const W = 720, n = series.length, bw = W / n, mx = Math.max(1, ...series.map((s) => keys.reduce((a, k) => a + s[k], 0)));
+  let svg = `<svg viewBox="0 0 ${W} ${h + 22}" style="width:100%">`;
+  series.forEach((s, i) => { let y = h; keys.forEach((k, j) => { const v = s[k], hh = v / mx * h; if (v) svg += `<rect x="${i * bw + 1}" y="${y - hh}" width="${Math.max(1, bw - 2)}" height="${hh}" fill="${colors[j]}" rx="1"><title>${new Date(s.d).toLocaleDateString("id-ID")} · ${k}: ${fmt(v)}</title></rect>`; y -= hh; }); });
+  [0, Math.floor(n / 2), n - 1].forEach((i, k) => series[i] && (svg += `<text x="${k === 0 ? 0 : k === 2 ? W : i * bw + bw / 2}" y="${h + 15}" text-anchor="${["start", "middle", "end"][k]}">${new Date(series[i].d).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</text>`));
+  svg += `<text x="0" y="10">${fmt(mx)}</text><line x1="0" x2="${W}" y1="${h}" y2="${h}" stroke="#e7e6e2"/></svg>`; return svg;
+}
+function funnelHTML(rows, cls = "") {
+  const top = rows[0][1] || 1;
+  return rows.map(([n, v], i) => `<div class="fun"><span>${n}</span><div class="track"><div class="fill ${cls}" style="width:${(v / top * 100).toFixed(1)}%;animation-delay:${i * .06}s"></div></div><span class="mono" style="text-align:right">${num(v)}</span><span class="note" style="text-align:right">${i ? `${pct(v, rows[i - 1][1], 0)}` : ""}</span></div>`).join("");
+}
+function hbars(rows, fmt = num) { const mx = Math.max(1, ...rows.map((r) => r[1])); return rows.map(([k, v]) => `<div style="margin:6px 0"><div style="display:flex;justify-content:space-between;font-size:12px"><span>${esc(k)}</span><span class="mono note">${fmt(v)}</span></div><div class="bar" style="width:${v / mx * 100}%"></div></div>`).join("") || `<p class="note">No data yet.</p>`; }
+function table(id, cols, rows) {
+  const s = SORT[id]; if (s) rows = [...rows].sort((a, b) => { const x = cols[s.i].v(a), y = cols[s.i].v(b); return (typeof x === "string" ? x.localeCompare(y) : x - y) * s.d; });
+  return `<div class="tw"><table data-t="${id}"><thead><tr>${cols.map((c, i) => `<th class="${c.n ? "num" : ""}" data-i="${i}">${c.h}${s && s.i === i ? (s.d > 0 ? " ↑" : " ↓") : ""}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td class="${c.n ? "num" : ""}">${c.f ? c.f(r) : esc(c.v(r))}</td>`).join("")}</tr>`).join("") || `<tr><td colspan="${cols.length}" class="note">No rows.</td></tr>`}</tbody></table></div>`;
+}
+document.addEventListener("click", (e) => { const th = e.target.closest("th[data-i]"); if (!th) return; const id = th.closest("table").dataset.t, i = +th.dataset.i; SORT[id] = { i, d: SORT[id]?.i === i ? -SORT[id].d : -1 }; render(); });
+
+// ================= VIEWS =================
+const TABS = [["overview", "Overview"], ["funnels", "Funnels"], ["nobuy", "Didn't buy"], ["listings", "Listings"], ["acq", "Acquisition"], ["retention", "Retention"], ["orders", "Orders & shipping"], ["members", "Members & invites"], ["data", "Data & export"]];
+function shell() {
+  root.innerHTML = `<div class="shell"><aside><div class="logo">TROVE<span style="color:var(--mute)">.</span></div>${TABS.map(([k, t]) => `<a data-tab="${k}" class="${TAB === k ? "on" : ""}">${t}</a>`).join("")}
+  <div class="foot">${PREVIEW ? "Sample data" : `${esc(fb.auth.currentUser.email)}<br><a id="so" style="padding:0;text-decoration:underline">Sign out</a>`}</div></aside><main id="main"></main></div>`;
+  root.querySelectorAll("aside a[data-tab]").forEach((a) => (a.onclick = () => { TAB = a.dataset.tab; shell(); }));
+  if (!PREVIEW) $("#so").onclick = () => fb.A.signOut(fb.auth);
+  render();
+}
+function render() {
+  const top = `<div class="top"><h1>${TABS.find((t) => t[0] === TAB)[1]}</h1><span class="seg">${[7, 30, 90].map((d) => `<span data-r="${d}" class="${RANGE === d ? "on" : ""}">${d}d</span>`).join("")}</span><button class="btn" id="rl">Refresh</button></div>
+  ${PREVIEW ? `<div class="banner">Sample data — numbers are generated for the preview. Configure Firebase to see real traffic.</div>` : ""}
+  <p class="note" style="margin:-10px 0 14px">${new Date(DATA.from).toLocaleDateString("id-ID")} – ${new Date(DATA.to).toLocaleDateString("id-ID")} · ${num(DATA.events.length)} events · ${num(DATA.users.length)} members · ${num(DATA.orders.length)} orders</p>`;
+  $("#main").innerHTML = top + V[TAB]();
+  $("#main").querySelectorAll("[data-r]").forEach((s) => (s.onclick = () => { RANGE = +s.dataset.r; load(); }));
+  $("#rl").onclick = load;
+  $("#main").querySelectorAll("[data-csv]").forEach((b) => (b.onclick = () => CSV[b.dataset.csv]()));
+  $("#main").querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => ACT[b.dataset.act](b.dataset.id, b)));
+}
+const kpi = (l, v, s = "", tip = "", hl = false) => `<div class="kpi ${hl ? "hl" : ""}"><div class="l">${l}${tip ? info(tip) : ""}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+const V = {
+  overview() {
+    const m = M, V = m.visitors.length, B = m.buyers.size;
+    return `<div class="kpis">
+      ${kpi("Unique visitors", num(V), `${num(m.anonV.length)} anonymous · ${num(m.memberV.length)} members`, "Distinct browsers/accounts with at least one event in the period. Anonymous = no TROVE account.")}
+      ${kpi("Member penetration", pct(m.memberV.length, V), "visitors who are members", "Members active in the period ÷ all visitors.", true)}
+      ${kpi("Signup conversion", pct(m.converted.length, m.startedAnon.length), `${num(m.regInRange.length)} new members`, "Visitors who arrived anonymous and registered within the period ÷ visitors who arrived anonymous.")}
+      ${kpi("Buyer penetration", pct(B, m.memberV.length), `${num(B)} buyers · ${pct(B, V)} of all visitors`, "Members with ≥1 paid order ÷ active members.", true)}
+      ${kpi("Visit → purchase", pct(B, V, 2), "unique visitors who paid", "Buyers ÷ unique visitors (anonymous included).")}
+      ${kpi("GMV", idrS(m.gmv), `${num(m.paidOrders.length)} paid orders`, "Item value of paid orders (excludes shipping and fees; includes later-refunded until refunded).")}
+      ${kpi("AOV", idrS(m.gmv / (m.paidOrders.length || 1)), `fees ${idrS(m.fees)}`, "GMV ÷ paid orders. Fees = 5% buyer protection collected.")}
+      ${kpi("Repeat buyers", pct(m.repeat, B), `${num(m.repeat)} bought 2+ times`)}
+      ${kpi("Seller penetration", pct(m.sellers.size, m.members.size || 1), `${num(m.realListings.length)} member listings`, "Members with ≥1 listing ÷ all members (demo sellers excluded).")}
+      ${kpi("Bounce rate", pct(m.bounce, m.S.length), `${num(m.S.length)} sessions · avg ${Math.round(m.avgDur / 6e4)} min`, "Sessions with ≤1 page view ÷ sessions. A session ends after 30 min idle.")}
+    </div>
+    <div class="grid2"><div class="panel"><h3>Daily visitors</h3><div class="legend"><span><i style="background:var(--c1)"></i>Members</span><span><i style="background:var(--c2)"></i>Anonymous</span></div>
+      ${stacked(m.series.map((s) => ({ d: s.d, Members: s.mem.size, Anonymous: s.anon.size })), ["Members", "Anonymous"], ["#0b0b0b", "#c9c7c1"])}</div>
+      <div class="panel"><h3>What stands out</h3><div class="sub">Generated from this period's data</div><ul class="ins">${insights().map(([t, c]) => `<li class="${c}">${t}</li>`).join("") || `<li>Not enough data yet.</li>`}</ul></div></div>
+    <div class="grid2e"><div class="panel"><h3>Signups & orders per day</h3><div class="legend"><span><i style="background:var(--c1)"></i>Paid orders</span><span><i style="background:var(--c3)"></i>Signups</span></div>
+      ${stacked(m.series.map((s) => ({ d: s.d, Orders: s.orders, Signups: s.signups })), ["Orders", "Signups"], ["#0b0b0b", "#c8382c"], 130)}</div>
+      <div class="panel"><h3>GMV per day</h3><div class="sub">Item value of orders paid that day</div>${stacked(m.series.map((s) => ({ d: s.d, GMV: s.gmv })), ["GMV"], ["#0b0b0b"], 130, idrS)}</div></div>
+    <div class="panel"><h3>Purchase funnel <span class="note">unique users</span></h3>${funnelHTML(m.funnelAll)}</div>`;
+  },
+  funnels() {
+    const m = M;
+    return `<div class="grid2e"><div class="panel"><h3>Members</h3><div class="sub">Users with an account</div>${funnelHTML(m.funnelMem)}</div>
+      <div class="panel"><h3>Anonymous visitors</h3><div class="sub">No account — must sign in or join before paying</div>${funnelHTML(m.funnelAnon, "b")}</div></div>
+    <div class="grid2e"><div class="panel"><h3>Registration funnel</h3><div class="sub">Invite-only signup</div>${funnelHTML(m.regF)}
+      <h3 style="margin-top:14px">Rejected invite codes</h3>${hbars(Object.entries(m.invalid).sort((a, b) => b[1] - a[1]).map(([k, v]) => [{ not_found: "Doesn't exist", used: "Already used", expired: "Expired", format: "Wrong format" }[k] || k, v]))}</div>
+      <div class="panel"><h3>Where product clicks come from</h3>${hbars([["Hottest strip", m.clicks.hottest], ["Themed rows", m.clicks.rails], ["Main grid", m.clicks.grid]])}
+      <h3 style="margin-top:14px">Sessions by weekday × hour</h3><div class="sub">Darker = more sessions started (your local time)</div>${heatHTML(m.heat)}</div></div>
+    <div class="panel"><h3>Step definitions</h3><dl>
+      <dt>Visited</dt><dd>Any storefront event (<code>session_start</code>, <code>page_view</code>…)</dd><dt>Viewed a listing</dt><dd><code>listing_view</code> — opened a product page</dd>
+      <dt>Added to bag</dt><dd><code>add_to_bag</code></dd><dt>Opened checkout</dt><dd><code>checkout_opened</code> — tapped Buy/Checkout (anonymous users are asked to sign in here)</dd>
+      <dt>Started payment</dt><dd><code>checkout_started</code> — server created the order and Midtrans Snap token</dd><dt>Paid</dt><dd><code>purchase</code> — written by the server when Midtrans confirms settlement</dd></dl></div>`;
+  },
+  nobuy() {
+    const m = M;
+    const lr = [...m.lrows].filter((x) => x.cart > x.buy).sort((a, b) => (b.cart - b.buy) - (a.cart - a.buy)).slice(0, 30);
+    return `<div class="kpis">
+      ${kpi("Viewed, didn't buy", num(m.viewedNoBuy.length), pct(m.viewedNoBuy.length, m.visitors.length) + " of visitors")}
+      ${kpi("Bagged, didn't buy", num(m.cartNoBuy.length), `${num(m.cartNoBuy.filter((u) => m.members.has(u.uid)).length)} members · ${num(m.cartNoBuy.filter((u) => !m.members.has(u.uid)).length)} anonymous`, "", true)}
+      ${kpi("Abandoned payment", num(m.payNoBuy.length), "started Midtrans, never paid", "checkout_started without a purchase in the period (expired, closed or failed).")}
+      ${kpi("Hit the sign-in wall", num(m.wallHit.length), "anonymous visitors who tried to act", "Anonymous visitors who bagged, wishlisted or opened checkout.")}
+    </div>
+    <div class="grid2e"><div class="panel"><h3>Why payments failed</h3><div class="sub">Midtrans status on cancelled orders</div>${hbars(Object.entries(m.failReasons).sort((a, b) => b[1] - a[1]))}</div>
+    <div class="panel"><h3>Most-abandoned listings</h3><div class="sub">Bag adds that didn't turn into a purchase</div>${table("aband", [
+      { h: "Listing", v: (x) => `${x.l.brand} ${x.l.title}` }, { h: "Bagged", n: 1, v: (x) => x.cart }, { h: "Bought", n: 1, v: (x) => x.buy }, { h: "Price", n: 1, v: (x) => x.l.price, f: (x) => idr(x.l.price) }], lr)}</div></div>
+    <div class="panel"><h3>Members to follow up <button class="btn sm" data-csv="remarket">Export CSV</button></h3><div class="sub">Members with items in their bag and no purchase, highest bag value first</div>${table("rem", [
+      { h: "Member", v: (r) => "@" + r.handle }, { h: "Bag value", n: 1, v: (r) => r.value, f: (r) => idr(r.value) }, { h: "Items", v: (r) => r.items.join(", ").slice(0, 70) }, { h: "Views", n: 1, v: (r) => r.views }, { h: "Last seen", v: (r) => r.last, f: (r) => ago(r.last) }], m.remarket)}</div>`;
+  },
+  listings() {
+    const m = M;
+    return `<div class="panel"><h3>Listing performance <button class="btn sm" data-csv="listings">Export CSV</button></h3><div class="sub">Click a column to sort. CTR = product page views ÷ times shown in a feed.</div>${table("lst", [
+      { h: "Listing", v: (x) => `${x.l.brand} ${x.l.title}` }, { h: "Status", v: (x) => x.l.status, f: (x) => `<span class="tag ${x.l.status}">${x.l.status}</span>` }, { h: "Price", n: 1, v: (x) => x.l.price, f: (x) => idrS(x.l.price) },
+      { h: "Impr.", n: 1, v: (x) => x.imp }, { h: "Views", n: 1, v: (x) => x.views }, { h: "Viewers", n: 1, v: (x) => x.viewers.size }, { h: "CTR", n: 1, v: (x) => x.imp ? x.views / x.imp : 0, f: (x) => pct(x.views, x.imp) },
+      { h: "Wish", n: 1, v: (x) => x.wish }, { h: "Bag", n: 1, v: (x) => x.cart }, { h: "View→bag", n: 1, v: (x) => x.viewers.size ? x.carters.size / x.viewers.size : 0, f: (x) => pct(x.carters.size, x.viewers.size) },
+      { h: "Sold", n: 1, v: (x) => x.buy }, { h: "", v: () => "", f: (x) => x.l.status === "removed" ? `<button class="btn sm" data-act="restore" data-id="${x.l._id}">Restore</button>` : `<button class="btn sm" data-act="remove" data-id="${x.l._id}">Remove</button>` }],
+      m.lrows.sort((a, b) => b.views - a.views))}</div>
+    <div class="panel"><h3>By designer</h3>${table("br", [{ h: "Designer", v: (b) => b.brand }, { h: "Listings", n: 1, v: (b) => b.listings }, { h: "Views", n: 1, v: (b) => b.views }, { h: "Bag adds", n: 1, v: (b) => b.cart }, { h: "Sold", n: 1, v: (b) => b.buy }, { h: "Bag rate", n: 1, v: (b) => b.views ? b.cart / b.views : 0, f: (b) => pct(b.cart, b.views) }, { h: "GMV", n: 1, v: (b) => b.gmv, f: (b) => idrS(b.gmv) }], m.brands.sort((a, b) => b.views - a.views))}</div>
+    <div class="panel"><h3>Searches</h3><div class="sub">Zero-result searches are unmet demand</div>${table("srch", [{ h: "Query", v: (s) => s.q }, { h: "Searches", n: 1, v: (s) => s.n }, { h: "Avg results", n: 1, v: (s) => s.res / s.n, f: (s) => (s.res / s.n).toFixed(1) }, { h: "Zero-result", n: 1, v: (s) => s.zero, f: (s) => s.zero ? `<b style="color:var(--red)">${s.zero}</b>` : "0" }], M.searches.sort((a, b) => b.n - a.n).slice(0, 60))}</div>`;
+  },
+  acq() {
+    const m = M;
+    return `<div class="panel"><h3>Traffic sources</h3><div class="sub">First touch per visitor: UTM source if present, else referring site, else direct. Tag links like <code>?utm_source=instagram&utm_campaign=drop1</code>.</div>${table("acq", [
+      { h: "Source", v: (a) => a.src }, { h: "Visitors", n: 1, v: (a) => a.v }, { h: "Member %", n: 1, v: (a) => a.m / a.v, f: (a) => pct(a.m, a.v) }, { h: "Signups", n: 1, v: (a) => a.signups },
+      { h: "Buyers", n: 1, v: (a) => a.buyers }, { h: "Visit→buy", n: 1, v: (a) => a.buyers / a.v, f: (a) => pct(a.buyers, a.v, 2) }, { h: "GMV", n: 1, v: (a) => a.gmv, f: (a) => idrS(a.gmv) }], m.acq.sort((a, b) => b.v - a.v))}</div>
+    <div class="grid2e"><div class="panel"><h3>Devices</h3>${table("dev", [{ h: "Device", v: (d) => d.k }, { h: "Visitors", n: 1, v: (d) => d.v }, { h: "Member %", n: 1, v: (d) => d.m / d.v, f: (d) => pct(d.m, d.v) }, { h: "Buyers", n: 1, v: (d) => d.buyers }, { h: "Visit→buy", n: 1, v: (d) => d.buyers / d.v, f: (d) => pct(d.buyers, d.v, 2) }], m.dev)}</div>
+    <div class="panel"><h3>Invite tree</h3><div class="sub">Who brings in new members</div>${hbars(Object.entries(DATA.users.reduce((a, u) => { const k = u.invitedByHandle || "?"; a[k] = (a[k] || 0) + 1; return a; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => ["@" + k, v]))}</div></div>`;
+  },
+  retention() {
+    const c = M.coh;
+    return `<div class="panel"><h3>Weekly member retention</h3><div class="sub">Rows = week members joined (within the period). Columns = % of that cohort active N weeks later. Week 0 = signup week.</div>
+    <div class="tw"><table><thead><tr><th>Cohort</th><th class="num">Members</th>${Array.from({ length: 9 }, (_, i) => `<th class="num">W${i}</th>`).join("")}</tr></thead><tbody>
+    ${c.map((r) => `<tr><td>${new Date(DATA.from + r.c * 7 * DAY).toLocaleDateString("id-ID", { day: "numeric", month: "short" })}</td><td class="num">${r.size}</td>${r.act.map((a, i) => { const v = r.size ? a / r.size : 0, past = DATA.from + (r.c + i) * 7 * DAY < DATA.to; return `<td class="num" style="background:${past ? `rgba(11,11,11,${(v * .85).toFixed(2)})` : "#fff"};color:${v > .45 ? "#fff" : "inherit"}">${past ? pct(a, r.size, 0) : ""}</td>`; }).join("")}</tr>`).join("") || `<tr><td colspan="11" class="note">No members joined in this period.</td></tr>`}
+    </tbody></table></div></div>
+    <div class="panel"><h3>How to read it</h3><p class="note">A healthy marketplace keeps 30–50% of new members coming back in week 1 and flattens after. Use the 90-day range to see more cohorts. For deeper analysis (LTV, survival curves), export events and members from <i>Data & export</i>.</p></div>`;
+  },
+  orders() {
+    const m = M, os = [...DATA.orders].sort((a, b) => b.created - a.created).slice(0, 100);
+    const created = m.allOrdersRange.length, cancelled = m.st.cancelled || 0, refunded = m.st.refunded || 0;
+    return `<div class="kpis">${kpi("Orders created", num(created))}${kpi("Paid", num(m.paidOrders.length), pct(m.paidOrders.length, created) + " of created", "", true)}${kpi("Cancelled / expired", num(cancelled), pct(cancelled, created))}${kpi("Refunded", num(refunded), pct(refunded, m.paidOrders.length))}
+      ${kpi("Paid → shipped", m.tShip == null ? "–" : m.tShip.toFixed(1) + " h", "avg time to book pickup")}${kpi("Shipped → delivered", m.tDeliver == null ? "–" : (m.tDeliver / 24).toFixed(1) + " d", "from Biteship webhooks")}</div>
+    <div class="grid3"><div class="panel"><h3>Order status</h3>${hbars(Object.entries(m.st).sort((a, b) => b[1] - a[1]))}</div><div class="panel"><h3>Payment methods</h3>${hbars(Object.entries(m.payType).sort((a, b) => b[1] - a[1]))}</div><div class="panel"><h3>Couriers</h3>${hbars(Object.entries(m.courier).sort((a, b) => b[1] - a[1]))}</div></div>
+    <div class="panel"><h3>Recent orders <button class="btn sm" data-csv="orders">Export CSV</button></h3>${table("ord", [
+      { h: "Order", v: (o) => o.orderId }, { h: "Created", v: (o) => o.created, f: (o) => new Date(o.created).toLocaleString("id-ID", { dateStyle: "short", timeStyle: "short" }) }, { h: "Buyer", v: (o) => "@" + (o.buyerHandle || "") }, { h: "Seller", v: (o) => "@" + (o.sellerHandle || "") },
+      { h: "Items", v: (o) => (o.items || []).map((i) => i.title).join(", ").slice(0, 40) }, { h: "Total", n: 1, v: (o) => o.total, f: (o) => idr(o.total) }, { h: "Status", v: (o) => o.status, f: (o) => `<span class="tag ${o.status}">${o.status.replace(/_/g, " ")}</span>` },
+      { h: "Courier", v: (o) => o.courier?.name || "", f: (o) => esc(o.courier?.name || "") + (o.shipment?.waybill ? `<br><span class="note mono">${esc(o.shipment.waybill)} · ${esc(o.shipment.status || "")}</span>` : "") },
+      { h: "", v: () => "", f: (o) => (o.status === "paid" ? `<button class="btn sm" data-act="book" data-id="${o._id}">Book pickup</button> ` : "") + (["disputed", "paid", "return_shipped"].includes(o.status) ? `<button class="btn sm" data-act="refund" data-id="${o._id}">Refund</button> ` : "") + (["disputed", "delivered"].includes(o.status) ? `<button class="btn sm" data-act="release" data-id="${o._id}">Release</button>` : "") }], os)}</div>`;
+  },
+  members() {
+    const m = M, rows = DATA.users.map((u) => { const b = m.byUid.get(u._id) || { ev: {}, sessions: new Set(), last: 0 }; const os = DATA.orders.filter((o) => o.buyerId === u._id && PAIDLIKE.includes(o.status)); return { u, last: b.last, sessions: b.sessions.size, views: b.ev.listing_view || 0, carts: b.ev.add_to_bag || 0, orders: os.length, spent: os.reduce((s, o) => s + (o.subtotal || 0), 0), listings: DATA.listings.filter((l) => l.sellerId === u._id).length }; });
+    const inv = [...DATA.invites].sort((a, b) => b.created - a.created).slice(0, 200);
+    return `<div class="panel"><h3>Members <button class="btn sm" data-csv="users">Export CSV</button></h3>${table("mem", [
+      { h: "Member", v: (r) => "@" + r.u.handle }, { h: "Joined", v: (r) => r.u.created, f: (r) => new Date(r.u.created).toLocaleDateString("id-ID") }, { h: "Invited by", v: (r) => r.u.invitedByHandle || "" }, { h: "Via", v: (r) => r.u.provider || "" }, { h: "City", v: (r) => r.u.city || "" },
+      { h: "Last seen", v: (r) => r.last, f: (r) => r.last ? ago(r.last) : "–" }, { h: "Sessions", n: 1, v: (r) => r.sessions }, { h: "Views", n: 1, v: (r) => r.views }, { h: "Bag", n: 1, v: (r) => r.carts }, { h: "Orders", n: 1, v: (r) => r.orders }, { h: "Spent", n: 1, v: (r) => r.spent, f: (r) => idrS(r.spent) }, { h: "Listings", n: 1, v: (r) => r.listings },
+      { h: "", v: () => "", f: (r) => r.u.status === "suspended" ? `<button class="btn sm" data-act="reinstate" data-id="${r.u._id}">Reinstate</button>` : `<button class="btn sm" data-act="suspend" data-id="${r.u._id}">Suspend</button>` }], rows)}</div>
+    <div class="panel"><h3>Invite codes <span><input id="ic_n" type="number" value="5" min="1" max="50" style="width:64px"> <input id="ic_l" placeholder="label" value="trove" style="width:90px"> <button class="btn sm pri" data-act="issue">Issue codes</button></span></h3><div class="sub">${num(m.invUsed.length)} of ${num(DATA.invites.length)} codes redeemed</div>${table("inv", [
+      { h: "Code", v: (i) => i._id, f: (i) => `<span class="mono">${esc(i._id)}</span>` }, { h: "Owner", v: (i) => "@" + (i.byHandle || "") }, { h: "Created", v: (i) => i.created, f: (i) => i.created ? new Date(i.created).toLocaleDateString("id-ID") : "" },
+      { h: "Expires", v: (i) => i.expires, f: (i) => i.expires < Date.now() ? `<span style="color:var(--red)">expired</span>` : new Date(i.expires).toLocaleDateString("id-ID") }, { h: "Used by", v: (i) => (i.usedHandles || []).join(", ") || "—" }], inv)}</div>`;
+  },
+  data() {
+    return `<div class="panel"><h3>Exports</h3><div class="sub">CSV for the selected period. Open in Sheets/Excel or load into pandas.</div><div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" data-csv="events">Raw events</button><button class="btn" data-csv="userfunnel">Per-user funnel</button><button class="btn" data-csv="users">Members</button><button class="btn" data-csv="orders">Orders</button><button class="btn" data-csv="listings">Listing performance</button><button class="btn" data-csv="daily">Daily metrics</button></div></div>
+    <div class="panel"><h3>Event dictionary</h3><div class="sub">Every event has <code>uid</code>, <code>anon</code>, <code>sid</code> (session), <code>type</code>, <code>lid</code> (listing), <code>path</code>, <code>props</code>, <code>device</code>, <code>utm</code>, <code>ref</code>, <code>ts</code>. <b>Server</b> events can't be faked from a browser.</div><dl>
+      <dt>session_start</dt><dd>First event of a session (30 min idle = new session). props.landing</dd><dt>page_view</dt><dd>Changed view (browse, saved, profile…). props.view, props.q</dd>
+      <dt>listing_view</dt><dd>Opened a product page. lid</dd><dt>impressions</dt><dd>Batched every 15s: props.lids = listing ids shown ≥50% on screen</dd>
+      <dt>hottest_click · rail_click · grid_click</dt><dd>Which surface a product was opened from</dd><dt>search</dt><dd>props.q (lowercased), props.results</dd>
+      <dt>add_to_bag · wishlist_add/remove</dt><dd>lid, props.price</dd><dt>save_search · offer_made · bid_placed</dt><dd>Engagement signals (offers and bids are still demo-side)</dd>
+      <dt>checkout_opened</dt><dd>Tapped Buy / Checkout (before sign-in check)</dd><dt>shipping_quoted</dt><dd>Biteship rates returned. props.options, props.cheapest, props.postal3</dd>
+      <dt>payment_closed</dt><dd>Closed the Midtrans popup</dd><dt>join_start → invite_valid / invite_invalid → join_account_submitted → otp_sent → otp_verified</dt><dd>Registration steps. invite_invalid.props.reason</dd>
+      <dt>sign_in</dt><dd>props.method</dd><dt><b>registered</b> (server)</dt><dd>Account created with an invite. props.code, props.invitedBy</dd>
+      <dt><b>checkout_started</b> (server)</dt><dd>Order + Snap token created. props.total, props.lids</dd><dt><b>purchase</b> (server)</dt><dd>Midtrans settlement verified. props.total, props.subtotal, props.payment</dd>
+      <dt><b>checkout_failed</b> (server)</dt><dd>deny / cancel / expire</dd><dt><b>shipment_booked · delivered</b> (server)</dt><dd>Biteship booking and delivery webhook</dd></dl></div>
+    <div class="panel"><h3>Metric definitions</h3><dl>
+      <dt>Member penetration</dt><dd>Members active in period ÷ unique visitors</dd><dt>Signup conversion</dt><dd>Visitors whose first event was anonymous and who registered in the period ÷ visitors whose first event was anonymous</dd>
+      <dt>Buyer penetration</dt><dd>Members with ≥1 paid order ÷ active members</dd><dt>Visit → purchase</dt><dd>Buyers ÷ unique visitors</dd><dt>Seller penetration</dt><dd>Members with ≥1 listing ÷ members</dd>
+      <dt>k-factor</dt><dd>Members invited by another member ÷ members</dd><dt>CTR</dt><dd>Product views ÷ feed impressions (per listing)</dd><dt>GMV</dt><dd>Sum of item prices on paid orders, excluding shipping and fees</dd></dl></div>
+    <div class="panel"><h3>Scaling note</h3><p class="note">This dashboard reads events straight from Firestore, which is fine up to roughly 100k events per range. Beyond that, install the <b>Stream Firestore to BigQuery</b> extension on the <code>events</code> collection and point Looker Studio or notebooks at BigQuery.</p></div>`;
+  },
+};
+function heatHTML(h) { const mx = Math.max(1, ...h.flat()); return `<table class="heat"><tbody>${h.map((r, i) => `<tr><th style="cursor:default;padding:0 6px 0 0">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i]}</th>${r.map((v, j) => `<td title="${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][i]} ${j}:00 · ${v}" style="background:rgba(11,11,11,${(v / mx).toFixed(2)})"></td>`).join("")}</tr>`).join("")}<tr><th></th>${Array.from({ length: 24 }, (_, j) => `<th style="cursor:default;padding:2px 0;font-size:9px;text-align:center">${j % 6 ? "" : j}</th>`).join("")}</tr></tbody></table>`; }
+function ago(t) { const m = Math.max(0, (Date.now() - t) / 6e4); return m < 60 ? Math.round(m) + "m ago" : m < 1440 ? Math.round(m / 60) + "h ago" : Math.round(m / 1440) + "d ago"; }
+
+// ================= EXPORTS =================
+function dl(name, rows) {
+  const keys = [...new Set(rows.flatMap((r) => Object.keys(r)))], q = (v) => { const s = v == null ? "" : typeof v === "object" ? JSON.stringify(v) : String(v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const blob = new Blob(["\ufeff" + [keys.join(","), ...rows.map((r) => keys.map((k) => q(r[k])).join(","))].join("\n")], { type: "text/csv" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `trove-${name}-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+}
+const iso = (t) => t ? new Date(t).toISOString() : "";
+const CSV = {
+  events: () => dl("events", DATA.events.map((e) => ({ ts: iso(e.t), type: e.type, uid: e.uid, anon: e.anon, sid: e.sid, lid: e.lid, path: e.path, device: e.device, utm_source: e.utm?.source, utm_campaign: e.utm?.campaign, ref: e.ref, src: e.src, props: e.props }))),
+  userfunnel: () => dl("user-funnel", M.visitors.map((u) => ({ uid: u.uid, member: M.members.has(u.uid), handle: M.members.get(u.uid)?.handle || "", first_seen: iso(u.first), last_seen: iso(u.last), source: u.src, device: u.device, sessions: u.sessions.size, listing_views: u.ev.listing_view || 0, bag_adds: u.ev.add_to_bag || 0, checkout_opened: u.ev.checkout_opened || 0, checkout_started: u.ev.checkout_started || 0, purchases: u.ev.purchase || 0, searches: u.ev.search || 0 }))),
+  users: () => dl("members", DATA.users.map((u) => ({ uid: u._id, handle: u.handle, name: u.name, city: u.city, provider: u.provider, invited_by: u.invitedByHandle, invite_code: u.inviteCode, status: u.status, joined: iso(u.created) }))),
+  orders: () => dl("orders", DATA.orders.map((o) => ({ order_id: o.orderId, created: iso(o.created), status: o.status, buyer: o.buyerHandle, seller: o.sellerHandle, items: (o.items || []).map((i) => i.title).join(" | "), subtotal: o.subtotal, shipping: o.shipping, fee: o.fee, total: o.total, payment: o.payment?.type, courier: o.courier?.name, waybill: o.shipment?.waybill, paid_at: iso(o.st?.paid), shipped_at: iso(o.st?.shipped), delivered_at: iso(o.st?.delivered), postal: o.address?.postal }))),
+  listings: () => dl("listings", M.lrows.map((x) => ({ id: x.l._id, brand: x.l.brand, title: x.l.title, status: x.l.status, price: x.l.price, impressions: x.imp, views: x.views, viewers: x.viewers.size, ctr: x.imp ? (x.views / x.imp).toFixed(4) : "", wishlists: x.wish, bag_adds: x.cart, sold: x.buy, gmv: x.gmv }))),
+  daily: () => dl("daily", M.series.map((s) => ({ date: iso(s.d).slice(0, 10), member_visitors: s.mem.size, anonymous_visitors: s.anon.size, signups: s.signups, paid_orders: s.orders, gmv: s.gmv }))),
+  remarket: () => dl("follow-up", M.remarket.map((r) => ({ handle: r.handle, uid: r.uid, bag_value: r.value, items: r.items.join(" | "), views: r.views, last_seen: iso(r.last) }))),
+};
+
+// ================= ADMIN ACTIONS =================
+const ACT = {
+  async remove(id) { await act("adminSetListing", { id, status: "removed" }, "Listing removed"); },
+  async restore(id) { await act("adminSetListing", { id, status: "active" }, "Listing restored"); },
+  async suspend(id) { if (confirm("Suspend this member and hide their listings?")) await act("adminSetUserStatus", { uid: id, status: "suspended" }, "Suspended"); },
+  async reinstate(id) { await act("adminSetUserStatus", { uid: id, status: "active" }, "Reinstated"); },
+  async refund(id) { if (confirm("Mark as refunded? Send the money back in the Midtrans dashboard too.")) await act("orderAction", { id, action: "admin_refund" }, "Marked refunded"); },
+  async release(id) { await act("orderAction", { id, action: "admin_release" }, "Released to seller"); },
+  async book(id) { await act("bookShipment", { id }, "Pickup booked"); },
+  async issue() { const r = await act("adminIssueInvites", { count: +$("#ic_n").value || 5, label: $("#ic_l").value || "trove" }, null); if (r) { prompt("New codes (copy them):", r.codes.join("  ")); load(); } },
+};
+async function act(fn, data, msg) {
+  if (PREVIEW) { toast("Sample data — connect Firebase to take actions"); return null; }
+  try { const r = await fb.call(fn, data); if (msg) { toast(msg); load(); } return r; } catch (e) { toast(e.message); return null; }
+}
+
+// ================= SAMPLE DATA (preview only) =================
+function sample(from, to) {
+  let s = 42; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, pick = (a) => a[Math.floor(r() * a.length)];
+  const brands = ["Rick Owens", "Chrome Hearts", "Saint Laurent", "Undercover", "Kapital", "Comme des Garçons", "Nike", "Guidi", "Prada", "Yohji Yamamoto"];
+  const listings = Array.from({ length: 60 }, (_, i) => ({ _id: "L" + (i + 1), brand: pick(brands), title: pick(["Leather Jacket", "Hoodie", "Geobasket", "Cargo Pants", "Ring", "Back Zip Boots", "Tee", "Bomber", "Denim"]), price: Math.round((0.8 + r() * 30) * 1e6 / 50000) * 50000, status: r() < .1 ? "sold" : "active", sellerId: "s" + (i % 8), created: from - r() * 40 * DAY, demo: i < 50 }));
+  const srcs = [["utm:instagram", .32], ["direct", .25], ["utm:tiktok", .18], ["google.com", .1], ["t.co", .05], ["utm:whatsapp", .1]];
+  const ws = () => { let x = r(), a = 0; for (const [k, p] of srcs) { a += p; if (x < a) return k; } return "direct"; };
+  const users = [], events = [], orders = [], invites = [];
+  const handles = ["rafa", "kenji", "nadia", "dimas", "budi", "sari", "tomi", "wira", "lia", "oscar", "putri", "reza", "gita", "hans", "ivan", "joko", "kevin", "mario", "nina", "aldo"];
+  const N = 1400, span = to - from;
+  for (let v = 0; v < N; v++) {
+    const uid = "u" + v, t0 = from + Math.pow(r(), .8) * span, src = ws(), dev = r() < .74 ? "mobile" : "desktop";
+    const preMember = r() < .14, converts = !preMember && r() < (src === "utm:whatsapp" ? .2 : .07);
+    const sessions = 1 + Math.floor(r() * r() * 7);
+    const memberAt = preMember ? from - r() * 60 * DAY : converts ? t0 + r() * 5 * DAY : null;
+    if (memberAt) users.push({ _id: uid, handle: pick(handles) + v, created: memberAt, invitedByHandle: r() < .3 ? "trove" : "u" + Math.floor(r() * v), invitedBy: r() < .7 ? "u" + Math.floor(r() * Math.max(1, v)) : null, provider: r() < .6 ? "google.com" : "phone", city: pick(["Jakarta", "Surabaya", "Bandung", "Bali"]), status: "active" });
+    for (let k = 0; k < sessions; k++) {
+      let t = t0 + k * r() * 6 * DAY; if (t > to - 36e5) continue; const sid = uid + "s" + k;
+      const mem = memberAt && memberAt <= t, E = (type, props = {}, lid = null, src2 = "web") => { if (t >= to) return; events.push({ t, type, uid, anon: !mem, sid, lid, props, device: dev, utm: src.startsWith("utm:") ? { source: src.slice(4) } : {}, ref: src.startsWith("utm:") || src === "direct" ? "" : src, src: src2 }); t += 2e4 + r() * 9e4; };
+      E("session_start"); E("impressions", { lids: Array.from({ length: 12 }, () => pick(listings)._id) });
+      if (r() < .35) E(r() < .6 ? "hottest_click" : "rail_click", {}, pick(listings)._id);
+      const nv = Math.floor(r() * 6); let carted = null;
+      for (let j = 0; j < nv; j++) { const l = pick(listings); if (r() < .45) E("grid_click", {}, l._id); E("listing_view", {}, l._id); if (r() < .12) E("wishlist_add", {}, l._id); if (r() < (mem ? .16 : .09)) { E("add_to_bag", { price: l.price }, l._id); carted = l; } }
+      if (r() < .25) E("search", (() => { const q = pick(["rick", "chrome hearts", "geobasket 43", "kapital", "cdg", "margiela tabi", "guidi 43", "number nine", "raf simons", "undercover scab"]); return { q, results: /tabi|raf|number/.test(q) ? 0 : Math.floor(1 + r() * 9) }; })());
+      if (!mem && r() < .05) { E("join_start"); if (r() < .7) { E(r() < .8 ? "invite_valid" : "invite_invalid", { reason: pick(["not_found", "used", "expired"]) }); } }
+      if (converts && memberAt > t - 3e5 && memberAt < t + DAY) { E("join_account_submitted"); events.push({ t: memberAt, type: "registered", uid, src: "server", props: {} }); }
+      if (carted && r() < .55) { E("checkout_opened", {}, carted._id);
+        if (mem) { E("shipping_quoted", { options: 4 }); if (r() < .7) { const id = "TV-" + v + k, created = t; events.push({ t, type: "checkout_started", uid, src: "server", props: {} }); const ok = r() < .72;
+          const st = ok ? pick(["paid", "shipped", "delivered", "released", "released", "released"]) : "cancelled"; const fee = Math.round(carted.price * .05);
+          const o = { _id: id, orderId: id, created, buyerId: uid, buyerHandle: "u" + v, sellerHandle: "seller" + (v % 8), items: [{ id: carted._id, title: carted.title, price: carted.price }], subtotal: carted.price, fee, shipping: 25000, total: carted.price + fee + 25000, status: st, payment: { type: pick(["qris", "gopay", "bank_transfer", "shopeepay", "credit_card"]) }, courier: { company: pick(["jne", "jnt", "sicepat", "anteraja"]), name: "JNE REG" }, st: {} };
+          if (ok) { o.st.paid = created + 6e5; o.st.shipped = o.st.paid + (6 + r() * 30) * 36e5; o.st.delivered = o.st.shipped + (1 + r() * 3) * DAY; events.push({ t: o.st.paid, type: "purchase", uid, src: "server", props: { total: o.total } }); }
+          else events.push({ t: created + 18e5, type: "checkout_failed", uid, src: "server", props: { reason: pick(["expire", "expire", "cancel", "deny"]) } });
+          orders.push(o); } }
+      }
+    }
+  }
+  for (let i = 0; i < 260; i++) { const used = r() < .38; invites.push({ _id: `TRV-${pick(handles).toUpperCase().slice(0, 4)}-${Math.floor(r() * 9999)}`, byHandle: pick(handles), created: from - r() * 30 * DAY, expires: from + r() * 60 * DAY, usedBy: used ? ["x"] : [], usedHandles: used ? [pick(handles)] : [], admin: i < 20 }); }
+  events.sort((a, b) => a.t - b.t);
+  return { events, users, allUsers: users, listings, invites, orders };
+}
+start();
+</script>
+</body>
+</html>
